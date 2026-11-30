@@ -1437,9 +1437,6 @@
                             <button id="btn-cetak-qr-massal" class="btn btn-sm btn-dark fw-bold" onclick="cetakKartuQRMassal()">
                                 <i class="fas fa-id-card me-1"></i> Cetak Kartu QR (Filter Aktif)
                             </button>
-                            <button id="btn-pesan-kartu-wa" class="btn btn-sm btn-success fw-bold hidden" onclick="pesanKartuViaWA()">
-                                <i class="fab fa-whatsapp me-1"></i> Pesan / Cetak Kartu PVC
-                            </button>
                             <button class="btn btn-sm btn-success fw-bold admin-only" onclick="openModalImportSiswa()">
                                 <i class="fas fa-file-excel me-1"></i> Import Excel/CSV
                             </button>
@@ -2755,9 +2752,6 @@
                     <button type="button" id="btn-download-single-qr" class="btn btn-sm btn-primary fw-bold" onclick="downloadSingleQR()">
                         <i class="fas fa-download me-1"></i> Unduh QR PNG
                     </button>
-                    <button type="button" id="btn-pesan-single-wa" class="btn btn-sm btn-success fw-bold hidden" onclick="pesanKartuViaWA(STATE.activeQRCodeSiswa)">
-                        <i class="fab fa-whatsapp me-1"></i> Pesan Cetak Ulang Kartu Ini
-                    </button>
                 </div>
             </div>
         </div>
@@ -2900,7 +2894,7 @@
             THEME_COLOR: "#0d6efd",
             LOGO_URL: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
             GAS_API_URL: "",
-            ALLOW_PRINT_QR: false,
+            ALLOW_PRINT_QR: true,
             WHATSAPP_ORDER: ""
         }, window.APP_CONFIG || {});
         const GAS_API_URL = APP_CONFIG.GAS_API_URL;
@@ -6005,53 +5999,6 @@
             if (btnWaSingle) btnWaSingle.classList.toggle('hidden', allow);
         }
 
-        function pesanKartuViaWA(singleSiswa = null) {
-            const waNum = String(APP_CONFIG.WHATSAPP_ORDER || '').replace(/[^0-9]/g, '');
-            if (!waNum) {
-                return customAlert("Nomor WhatsApp pemesanan kartu belum diatur pada file config.js.");
-            }
-
-            const namaSekolah = (STATE.pengaturan && STATE.pengaturan.nama_sekolah) || APP_CONFIG.DEFAULT_SCHOOL_NAME;
-            let pesan = "";
-
-            if (singleSiswa) {
-                pesan =
-                    `Halo, saya dari *${namaSekolah}*.\n` +
-                    `Mohon pemesanan cetak ulang *1 Kartu Pelajar QR (PVC)* untuk siswa:\n\n` +
-                    `• NIS: ${singleSiswa.nis}\n` +
-                    `• Nama: ${singleSiswa.nama}\n` +
-                    `• Kelas: ${singleSiswa.kelas}\n` +
-                    `• L/P: ${singleSiswa.jenis_kelamin}\n\n` +
-                    `Terima kasih.`;
-            } else {
-                const selectedIds = STATE.selectedSiswaIds ? Array.from(STATE.selectedSiswaIds) : [];
-                if (selectedIds.length > 0) {
-                    const daftarTerpilih = (STATE.siswa || []).filter(s => selectedIds.includes(s.id_siswa));
-                    const rincian = daftarTerpilih.slice(0, 15)
-                        .map((s, i) => `${i + 1}. ${s.nama} (${s.nis} - ${s.kelas})`)
-                        .join('\n');
-                    const sisa = daftarTerpilih.length > 15 ? `\n...dan ${daftarTerpilih.length - 15} siswa lainnya.` : '';
-                    pesan =
-                        `Halo, saya dari *${namaSekolah}*.\n` +
-                        `Mohon pemesanan cetak *${daftarTerpilih.length} Kartu Pelajar QR (PVC)* untuk siswa terpilih:\n\n` +
-                        `${rincian}${sisa}\n\n` +
-                        `Terima kasih.`;
-                } else {
-                    const kls = document.getElementById('siswa-filter-kelas').value;
-                    const jml = (kls ? STATE.siswa.filter(s => s.kelas === kls) : STATE.siswa).length;
-                    const labelKls = kls ? `Kelas ${kls}` : 'Semua Kelas';
-                    pesan =
-                        `Halo, saya dari *${namaSekolah}*.\n` +
-                        `Mohon pemesanan cetak Kartu Pelajar QR (PVC) untuk *${labelKls}* (estimasi *${jml} siswa*).\n` +
-                        `File Excel data siswa siap kami kirimkan.\n\n` +
-                        `Terima kasih.`;
-                }
-            }
-
-            const url = `https://wa.me/${waNum}?text=${encodeURIComponent(pesan)}`;
-            window.open(url, '_blank');
-        }
-		
         function downloadSingleQR() {
 		    if (APP_CONFIG.ALLOW_PRINT_QR !== true) return pesanKartuViaWA(STATE.activeQRCodeSiswa || null);
             const canvas = document.querySelector('#single-qr-box canvas');
