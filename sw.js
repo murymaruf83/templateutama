@@ -1,4 +1,4 @@
-const CACHE_NAME = 'absensi-qr-pro-v7';
+const CACHE_NAME = 'absensi-qr-pro-v8';
 const CORE_ASSETS = [
     './',
     './index.html',
