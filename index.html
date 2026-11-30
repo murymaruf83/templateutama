@@ -754,21 +754,25 @@
                 </div>
 
                 <form onsubmit="event.preventDefault(); cekRaporPortalSiswa();" class="row g-2 align-items-end">
-                    <div class="col-12 col-sm-5">
+                    <div class="col-12 col-sm-4">
                         <label for="portal-input-nis" class="form-label small fw-bold mb-1">NIS / NISN Siswa</label>
                         <input type="text" id="portal-input-nis" class="form-control border-primary fw-bold" placeholder="Contoh: 0102610001" required autocomplete="off">
                     </div>
-                    <div class="col-7 col-sm-4">
+                    <div class="col-12 col-sm-4">
+                        <label for="portal-input-nama" class="form-label small fw-bold mb-1">Nama Depan Siswa</label>
+                        <input type="text" id="portal-input-nama" class="form-control border-primary fw-bold" placeholder="Min. 3 huruf pertama..." minlength="3" required autocomplete="off">
+                    </div>
+                    <div class="col-7 col-sm-2">
                         <label for="portal-filter-periode" class="form-label small fw-bold mb-1">Periode</label>
                         <select id="portal-filter-periode" class="form-select border-primary fw-semibold">
-                            <option value="Semester 1">Semester 1 (Jul - Des)</option>
-                            <option value="Semester 2">Semester 2 (Jan - Jun)</option>
-                            <option value="1 Tahun Penuh">1 Tahun Penuh</option>
+                            <option value="Semester 1">Semester 1</option>
+                            <option value="Semester 2">Semester 2</option>
+                            <option value="1 Tahun Penuh">1 Tahun</option>
                         </select>
                     </div>
-                    <div class="col-5 col-sm-3">
+                    <div class="col-5 col-sm-2">
                         <button type="submit" class="btn btn-primary w-100 fw-bold">
-                            <i class="fas fa-search me-1"></i> Cek Rapor
+                            <i class="fas fa-search me-1"></i> Cek
                         </button>
                     </div>
                 </form>
@@ -2930,9 +2934,7 @@
         (function cekDomainResmi_() {
             const ALLOWED_HOSTS = [
                 "muryMaruf83.github.io".toLowerCase(), // Ganti dengan domain resmi sekolah pembeli
-                "localhost",
-                "127.0.0.1"
-            ];
+                ];
             const currentHost = (window.location.hostname || '').toLowerCase();
             const isAllowed = ALLOWED_HOSTS.some(h => currentHost === h || currentHost.endsWith('.' + h));
 
@@ -3092,6 +3094,10 @@
                 .replace(/'/g, '&#39;');
         }
 
+	    function safeJsArg(val) {
+            return JSON.stringify(String(val === null || val === undefined ? '' : val)).replace(/"/g, '&quot;');
+        }
+	   
         function customAlert(pesan) {
             const id = 'alert-' + Date.now() + Math.floor(Math.random() * 1000);
             const div = document.createElement('div');
@@ -3240,21 +3246,7 @@
                 return;
             }
 
-            // 3. Fallback jika dijalankan langsung di dalam container Google Apps Script
-            if (typeof google !== 'undefined' && google.script && google.script.run) {
-                google.script.run
-                    .withSuccessHandler((res) => {
-                        hideLoader();
-                        if (onSuccess) onSuccess(res);
-                    })
-                    .withFailureHandler((err) => {
-                        hideLoader();
-                        customAlert("Error Server:\n" + (err && err.message ? err.message : "Gagal menghubungi server."));
-                    })[funcName](...(argsArray || []));
-                return;
-            }
-
-            // 4. Konfigurasi GAS_API_URL belum diganti
+           // 4. Konfigurasi GAS_API_URL belum diganti
             hideLoader();
            customAlert("URL API Google Apps Script (GAS_API_URL) belum diatur!\n\nSilakan tempel URL Web App (/exec) Anda pada file config.js.");
         }
@@ -3268,6 +3260,7 @@
         function clearSessionState_() {
             try {
                 sessionStorage.removeItem(SESSION_STORAGE_KEY);
+                localStorage.removeItem(SISWA_CACHE_KEY);
             } catch (e) {}
         }
 
@@ -5267,11 +5260,12 @@
 
             tb.innerHTML = pageItems.map((s, idx) => {
                 const isChecked = STATE.selectedSiswaIds.has(s.id_siswa);
+                const safeIdArg = safeJsArg(s.id_siswa);
                 return `
                 <tr>
                     ${isAdmin ? `
                     <td>
-                        <input type="checkbox" class="form-check-input chk-siswa-item" value="${escapeHTML(s.id_siswa)}" ${isChecked ? 'checked' : ''} onchange="togglePilihSiswa('${escapeHTML(s.id_siswa)}', this.checked)">
+                        <input type="checkbox" class="form-check-input chk-siswa-item" value="${escapeHTML(s.id_siswa)}" ${isChecked ? 'checked' : ''} onchange="togglePilihSiswa(${safeIdArg}, this.checked)">
                     </td>` : ''}
                     <td>${startIdx + idx + 1}</td>
                     <td><span class="badge bg-primary px-2">${escapeHTML(s.nis)}</span></td>
@@ -5279,14 +5273,14 @@
                     <td>${s.jenis_kelamin === 'L' ? 'Laki-laki (L)' : 'Perempuan (P)'}</td>
                     <td><span class="badge bg-dark">${escapeHTML(s.kelas)}</span></td>
                     <td>
-                        <button class="btn btn-sm btn-outline-dark fw-bold" onclick="lihatKartuQR('${escapeHTML(s.id_siswa)}')">
+                        <button class="btn btn-sm btn-outline-dark fw-bold" onclick="lihatKartuQR(${safeIdArg})">
                             <i class="fas fa-qrcode me-1"></i> QR
                         </button>
                     </td>
                     ${isAdmin ? `
                     <td>
-                        <button class="btn btn-sm btn-warning" onclick="editSiswa('${escapeHTML(s.id_siswa)}')" title="Edit"><i class="fas fa-edit"></i></button>
-                        <button class="btn btn-sm btn-danger" onclick="hapusSiswa('${escapeHTML(s.id_siswa)}')" title="Hapus"><i class="fas fa-trash"></i></button>
+                        <button class="btn btn-sm btn-warning" onclick="editSiswa(${safeIdArg})" title="Edit"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-sm btn-danger" onclick="hapusSiswa(${safeIdArg})" title="Hapus"><i class="fas fa-trash"></i></button>
                     </td>` : ''}
                 </tr>`;
             }).join('');
@@ -8437,7 +8431,7 @@
                         <td><span class="badge ${u.role === 'Admin' ? 'bg-danger' : 'bg-success'}">${escapeHTML(u.role)}</span></td>
                         <td>
                             ${u.username.toLowerCase() !== 'admin'
-                                ? `<button class="btn btn-sm btn-danger" onclick="hapusUser('${escapeHTML(u.username)}')" title="Hapus"><i class="fas fa-trash"></i></button>`
+                                ? `<button class="btn btn-sm btn-danger" onclick="hapusUser(${safeJsArg(u.username)})" title="Hapus"><i class="fas fa-trash"></i></button>`
                                 : '<span class="text-muted small">Utama</span>'}
                         </td>
                     </tr>`).join('');
@@ -8575,10 +8569,13 @@
 
         function cekRaporPortalSiswa() {
             const nisInput = document.getElementById('portal-input-nis').value.trim().toUpperCase();
+            const namaVerif = document.getElementById('portal-input-nama').value.trim().toUpperCase();
             const periode = document.getElementById('portal-filter-periode').value;
-            if (!nisInput) return customAlert("Masukkan NIS / NISN siswa terlebih dahulu.");
 
-            callBackend('getRaporPublik_server', [nisInput, periode], (res) => {
+            if (!nisInput) return customAlert("Masukkan NIS / NISN siswa terlebih dahulu.");
+            if (namaVerif.length < 3) return customAlert("Masukkan minimal 3 huruf pertama Nama Siswa untuk verifikasi.");
+
+            callBackend('getRaporPublik_server', [nisInput, periode, namaVerif], (res) => {
                 if (!res || !res.success) {
                     document.getElementById('portal-result-card').classList.add('hidden');
                     return customAlert(res && res.message ? res.message : "Data rapor tidak ditemukan.");
