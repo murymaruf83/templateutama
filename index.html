@@ -2893,9 +2893,7 @@
             DEFAULT_SCHOOL_NAME: "Nama Sekolah",
             THEME_COLOR: "#0d6efd",
             LOGO_URL: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
-            GAS_API_URL: "",
-            ALLOW_PRINT_QR: true,
-            WHATSAPP_ORDER: ""
+            GAS_API_URL: ""
         }, window.APP_CONFIG || {});
         const GAS_API_URL = APP_CONFIG.GAS_API_URL;
         const SESSION_STORAGE_KEY = "absensi_qr_pro_session_v1";
@@ -2927,8 +2925,8 @@
         // =========================================================================
         (function cekDomainResmi_() {
             const ALLOWED_HOSTS = [
-                "muryMaruf83.github.io".toLowerCase(), // Ganti dengan domain resmi sekolah pembeli
-                ];
+                "muryMaruf83.github.io".toLowerCase() // Ganti sesuai domain resmi sekolah pembeli
+            ];
             const currentHost = (window.location.hostname || '').toLowerCase();
             const isAllowed = ALLOWED_HOSTS.some(h => currentHost === h || currentHost.endsWith('.' + h));
 
@@ -3088,10 +3086,10 @@
                 .replace(/'/g, '&#39;');
         }
 
-	    function safeJsArg(val) {
+        function safeJsArg(val) {
             return JSON.stringify(String(val === null || val === undefined ? '' : val)).replace(/"/g, '&quot;');
         }
-	   
+
         function customAlert(pesan) {
             const id = 'alert-' + Date.now() + Math.floor(Math.random() * 1000);
             const div = document.createElement('div');
@@ -3240,7 +3238,7 @@
                 return;
             }
 
-           // 4. Konfigurasi GAS_API_URL belum diganti
+            // 4. Konfigurasi GAS_API_URL belum diganti
             hideLoader();
            customAlert("URL API Google Apps Script (GAS_API_URL) belum diatur!\n\nSilakan tempel URL Web App (/exec) Anda pada file config.js.");
         }
@@ -5986,21 +5984,7 @@
             new bootstrap.Modal(document.getElementById('modalKartuQR')).show();
         }
         
-		function applyPrintQRPolicy_() {
-            const allow = APP_CONFIG.ALLOW_PRINT_QR === true;
-            const btnMassal = document.getElementById('btn-cetak-qr-massal');
-            const btnWaMassal = document.getElementById('btn-pesan-kartu-wa');
-            const btnSingle = document.getElementById('btn-download-single-qr');
-            const btnWaSingle = document.getElementById('btn-pesan-single-wa');
-
-            if (btnMassal) btnMassal.classList.toggle('hidden', !allow);
-            if (btnWaMassal) btnWaMassal.classList.toggle('hidden', allow);
-            if (btnSingle) btnSingle.classList.toggle('hidden', !allow);
-            if (btnWaSingle) btnWaSingle.classList.toggle('hidden', allow);
-        }
-
         function downloadSingleQR() {
-		    if (APP_CONFIG.ALLOW_PRINT_QR !== true) return pesanKartuViaWA(STATE.activeQRCodeSiswa || null);
             const canvas = document.querySelector('#single-qr-box canvas');
             const img = document.querySelector('#single-qr-box img');
             const s = STATE.activeQRCodeSiswa;
@@ -6014,7 +5998,6 @@
         }
 
         function cetakKartuQRMassal() {
-		    if (APP_CONFIG.ALLOW_PRINT_QR !== true) return pesanKartuViaWA();
             const kls = document.getElementById('siswa-filter-kelas').value;
             const list = (kls ? STATE.siswa.filter(s => s.kelas === kls) : STATE.siswa)
                 .slice()
@@ -8583,7 +8566,6 @@
             if (copyEl) copyEl.innerHTML = `&copy; ${new Date().getFullYear()} ${escapeHTML(APP_CONFIG.APP_NAME)} &bull; ${escapeHTML(APP_CONFIG.APP_SUBTITLE)}`;
 
             initPWAManifestAndSW();
-			applyPrintQRPolicy_();
             updateOnlineStatus();
 
             const urlParams = new URLSearchParams(window.location.search);
